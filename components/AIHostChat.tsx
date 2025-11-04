@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { EventPlan, SafetyAnalysis, ChatMessage } from '../types';
-import { UsersIcon, MenuIcon, MusicIcon, SparklesIcon, ShoppingCartIcon, ClockIcon, PaintBrushIcon, ShieldCheckIcon, ThumbsUpIcon, TipsIcon, SendIcon } from './IconComponents';
+import { generateInvitationMessage } from '../services/geminiService';
+import { UsersIcon, MenuIcon, MusicIcon, SparklesIcon, ShoppingCartIcon, ClockIcon, PaintBrushIcon, ShieldCheckIcon, ThumbsUpIcon, TipsIcon, SendIcon, EnvelopeIcon } from './IconComponents';
 import { LoadingSpinner } from './LoadingSpinner';
 
 // Internal component to display the detailed event plan from the AI
@@ -8,8 +9,34 @@ const ModelResponseDisplay: React.FC<{ plan: EventPlan; safetyAnalysis: SafetyAn
   const [activeTab, setActiveTab] = useState('details');
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
 
+  const [invitationText, setInvitationText] = useState<string | null>(null);
+  const [isInvitationLoading, setIsInvitationLoading] = useState(false);
+  const [invitationError, setInvitationError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
   const handleCheckItem = (item: string) => {
       setCheckedItems(prev => ({ ...prev, [item]: !prev[item] }));
+  };
+
+  const handleGenerateInvitation = async () => {
+    setIsInvitationLoading(true);
+    setInvitationError(null);
+    try {
+        const text = await generateInvitationMessage(plan);
+        setInvitationText(text);
+    } catch (err) {
+        setInvitationError(err instanceof Error ? err.message : 'An unknown error occurred.');
+    } finally {
+        setIsInvitationLoading(false);
+    }
+  };
+
+  const handleCopyToClipboard = () => {
+    if (invitationText) {
+        navigator.clipboard.writeText(invitationText);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   const TabButton: React.FC<{ isActive: boolean; onClick: () => void; children: React.ReactNode; }> = ({ isActive, onClick, children }) => (
@@ -61,6 +88,7 @@ const ModelResponseDisplay: React.FC<{ plan: EventPlan; safetyAnalysis: SafetyAn
               <TabButton isActive={activeTab === 'details'} onClick={() => setActiveTab('details')}>Details</TabButton>
               <TabButton isActive={activeTab === 'plan'} onClick={() => setActiveTab('plan')}>Plan</TabButton>
               <TabButton isActive={activeTab === 'vibe'} onClick={() => setActiveTab('vibe')}>Vibe</TabButton>
+              <TabButton isActive={activeTab === 'invitation'} onClick={() => setActiveTab('invitation')}>Invitation</TabButton>
               <TabButton isActive={activeTab === 'safety'} onClick={() => setActiveTab('safety')}>
                   <div className="flex items-center">
                       Safety
@@ -113,6 +141,44 @@ const ModelResponseDisplay: React.FC<{ plan: EventPlan; safetyAnalysis: SafetyAn
                         ))}
                     </ul>
                 </Section>
+            </div>
+        )}
+        {activeTab === 'invitation' && (
+            <div role="tabpanel" className="space-y-6 animate-fade-in">
+              <Section icon={<EnvelopeIcon />} title="Invitation Assistant">
+                <div className="w-full">
+                  {!invitationText && !isInvitationLoading && (
+                    <>
+                      <p className="text-sm mb-4">Ready to reach out? Let Hearth draft a friendly invitation for you.</p>
+                      <button onClick={handleGenerateInvitation} className="px-4 py-2 bg-brand-primary text-white font-semibold rounded-lg hover:bg-brand-primary-hover transition-colors">
+                        Draft Invitation
+                      </button>
+                    </>
+                  )}
+                  {isInvitationLoading && (
+                    <div className="flex items-center gap-2">
+                        <LoadingSpinner />
+                        <span>Crafting the perfect words...</span>
+                    </div>
+                  )}
+                  {invitationError && <p className="text-red-600">Error: {invitationError}</p>}
+                  {invitationText && (
+                    <div className="space-y-4">
+                       <blockquote className="p-4 bg-brand-bg border-l-4 border-brand-primary text-brand-text/90 rounded-r-lg whitespace-pre-wrap">
+                            {invitationText}
+                        </blockquote>
+                        <div className="flex gap-2">
+                            <button onClick={handleCopyToClipboard} className="px-4 py-2 bg-brand-accent text-brand-text font-semibold rounded-lg hover:brightness-105 transition-all">
+                                {copied ? 'Copied!' : 'Copy Text'}
+                            </button>
+                             <button onClick={handleGenerateInvitation} className="px-4 py-2 bg-brand-secondary text-brand-text/80 font-semibold rounded-lg hover:bg-brand-secondary/80 transition-colors">
+                                Regenerate
+                            </button>
+                        </div>
+                    </div>
+                  )}
+                </div>
+              </Section>
             </div>
         )}
         {activeTab === 'safety' && (

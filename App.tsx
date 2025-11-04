@@ -28,13 +28,17 @@ const App: React.FC = () => {
     }
   }, [messages]);
   
-  const handleStartChat = async (prompt: string, dynamics: string[]) => {
+  const handleStartChat = async (prompt: string, dynamics: string[], dietaryNeeds: string) => {
     setIsLoading(true);
     setError(null);
     setMessages([]);
     setSafetyAnalysis(null);
 
-    const fullPrompt = `Event Idea: "${prompt}". Desired Social Chemistry: "${dynamics.join(', ')}".`;
+    let fullPrompt = `Event Idea: "${prompt}". Desired Social Chemistry: "${dynamics.join(', ')}".`;
+    if (dietaryNeeds.trim()) {
+        fullPrompt += ` Dietary Needs: "${dietaryNeeds}".`;
+    }
+
     const userMessage: ChatMessage = { role: 'user', content: fullPrompt };
     setMessages([userMessage]);
     
@@ -59,7 +63,7 @@ const App: React.FC = () => {
       chatInstance.current = ai.chats.create({
         model: 'gemini-2.5-flash',
         config: {
-          systemInstruction: "You are 'Hearth', a friendly AI social event planner. Your goal is to help users plan small, high-trust gatherings. Based on the user's request, generate a comprehensive, creative, and thoughtful event plan. Your responses MUST ALWAYS be a JSON object that validates against the provided schema. In subsequent turns, if the user asks for a change, modify the previous JSON plan you generated and return the complete, updated JSON object. Crucially, you must also consider the desired 'Social Chemistry' of the group (e.g., introvert-friendly, high-energy) and tailor the plan's activities, guest count, and icebreakers to match this vibe. Do not add any conversational text outside of the JSON object.",
+          systemInstruction: "You are 'Hearth', a friendly AI social event planner. Your goal is to help users plan small, high-trust gatherings. Based on the user's request, generate a comprehensive, creative, and thoughtful event plan. Your responses MUST ALWAYS be a JSON object that validates against the provided schema. In subsequent turns, if the user asks for a change, modify the previous JSON plan you generated and return the complete, updated JSON object. Crucially, you must also consider the desired 'Social Chemistry' of the group (e.g., introvert-friendly, high-energy) and tailor the plan's activities, guest count, and icebreakers to match this vibe. Additionally, you must accommodate any specified dietary needs in the menu suggestions and shopping list. Do not add any conversational text outside of the JSON object.",
           responseMimeType: "application/json",
           responseSchema: eventPlanSchema,
         },

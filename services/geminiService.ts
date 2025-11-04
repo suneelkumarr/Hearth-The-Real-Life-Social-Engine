@@ -96,3 +96,27 @@ export const generateEventImage = async (title: string, description: string): Pr
         throw new Error("Could not generate event image from the AI model.");
     }
 };
+
+export const generateInvitationMessage = async (plan: EventPlan): Promise<string> => {
+    const prompt = `Based on the following event plan, write a warm, friendly, and concise invitation message that I can send to my friends. The tone should be casual and exciting. Mention the title, what the event is about, and the start time.
+    
+    Event Title: ${plan.title}
+    Description: ${plan.description}
+    Schedule: The event starts at ${plan.schedule[0]?.time || 'the scheduled time'} with ${plan.schedule[0]?.activity || 'the first activity'}.
+
+    Generate only the invitation text.`;
+
+    try {
+        const response = await ai.models.generateContent({
+            model: "gemini-2.5-flash",
+            contents: prompt,
+            config: {
+                systemInstruction: "You are an AI assistant helping a user write a casual event invitation. Your output should be only the text of the invitation itself, ready to be copied and pasted. Do not include any extra conversational text like 'Sure, here is a draft!'."
+            }
+        });
+        return response.text.trim();
+    } catch (error) {
+        console.error("Error calling Gemini API for invitation generation:", error);
+        throw new Error("Could not generate invitation message from the AI model.");
+    }
+};

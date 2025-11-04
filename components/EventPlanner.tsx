@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { HeartIcon } from './IconComponents';
+import { HeartIcon, LeafIcon } from './IconComponents';
 
 interface EventPlannerProps {
-  onGeneratePlan: (prompt: string, dynamics: string[]) => void;
+  onGeneratePlan: (prompt: string, dynamics: string[], dietaryNeeds: string) => void;
   isLoading: boolean;
   isVerified: boolean;
 }
@@ -27,6 +27,7 @@ const socialDynamics = [
 export const EventPlanner: React.FC<EventPlannerProps> = ({ onGeneratePlan, isLoading, isVerified }) => {
   const [prompt, setPrompt] = useState('');
   const [selectedDynamics, setSelectedDynamics] = useState<string[]>([]);
+  const [dietaryNeeds, setDietaryNeeds] = useState('');
   const [placeholder, setPlaceholder] = useState(placeholderExamples[0]);
 
   React.useEffect(() => {
@@ -51,7 +52,7 @@ export const EventPlanner: React.FC<EventPlannerProps> = ({ onGeneratePlan, isLo
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (prompt.trim() && isVerified) {
-      onGeneratePlan(prompt, selectedDynamics);
+      onGeneratePlan(prompt, selectedDynamics, dietaryNeeds);
     }
   };
 
@@ -65,7 +66,7 @@ export const EventPlanner: React.FC<EventPlannerProps> = ({ onGeneratePlan, isLo
       <p className="text-brand-text/70 mb-6 max-w-2xl mx-auto">
         Just describe the vibe. Hearth's AI will craft a complete plan with a menu, playlist, icebreakers, and more to get you started.
       </p>
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-6">
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
@@ -99,6 +100,22 @@ export const EventPlanner: React.FC<EventPlannerProps> = ({ onGeneratePlan, isLo
                     </button>
                 ))}
             </div>
+        </div>
+        
+        <div className="text-left">
+            <h3 className="text-lg font-semibold text-brand-text mb-2 flex items-center gap-2">
+                <LeafIcon />
+                Dietary Needs
+            </h3>
+             <input
+              type="text"
+              value={dietaryNeeds}
+              onChange={(e) => setDietaryNeeds(e.target.value)}
+              placeholder="e.g., vegetarian, nut allergy, gluten-free"
+              className={`w-full p-3 rounded-lg border-2 border-brand-secondary focus:ring-2 focus:ring-brand-primary focus:border-brand-primary transition duration-200 ${isDisabled ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+              disabled={isDisabled}
+              aria-label="Dietary needs input"
+            />
         </div>
 
         <button
